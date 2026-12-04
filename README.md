@@ -8,11 +8,11 @@ This code controls a four-motor robot using an Arduino-compatible microcontrolle
 
 The robot is designed to:
 
-Initialize motors, ultrasonic sensors, IR sensors, and ENES100 communication.
-Use ENES100 localization to determine position and heading.
-Navigate toward the mission site.
-Correct drift while moving through the field.
-Detect obstacles using ultrasonic sensors.
-Switch lanes when obstacles block the current path.
-Perform the FIRE mission by reading IR sensors and shaking over fan locations.
-Print diagnostic and mission data through Enes100.
+- Initialize motors, ultrasonic sensors, IR sensors, and ENES100 communication.
+- Use ENES100 localization to determine position and heading.
+- Navigate toward the mission site.
+- Correct drift while moving through the field.
+- Detect obstacles using ultrasonic sensors.
+- Switch lanes when obstacles block the current path.
+- Perform the FIRE mission by reading IR sensors and shaking over fan locations.
+- Print diagnostic and mission data through Enes100.
