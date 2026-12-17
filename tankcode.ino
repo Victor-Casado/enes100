@@ -7,7 +7,7 @@ const int in1_1 = 39, in2_1 = 37, in3_1 = 35, in4_1 = 33;
 const int enA2  = 4,  enB2  = 5;
 const int in1_2 = 38, in2_2 = 36, in3_2 = 34, in4_2 = 32;
 
-const int trigLeft  = 50, echoLeft  = 51;
+const int trigLeft  = 51, echoLeft  = 50;
 const int trigRight = 52, echoRight = 53;
 const int trigPin1  = 44, echoPin1  = 43;
 const int trigPin2  = 48, echoPin2  = 49;
@@ -18,14 +18,14 @@ const int irPins[2] = {22, 23};
 #define MID 1
 #define TOP 2
 
-const float LANE_Y[3]     = { 0.3, 1, 1.6 };
+const float LANE_Y[3]     = { 0.3, 1, 1.5 };
 const float blockedVal    = 40.0;
 const float CENTER_TOL    = 10.0;
 const int   NUDGE_SPEED   = 255;
 const int   NUDGE_TURN_MS = 800;
 const int   NUDGE_FWD_MS  = 1000;
 const int   DRIVE_SPEED   = 255;
-const int   SHAKE_TIME_MS = 35;
+const int   SHAKE_TIME_MS = 50;
 const int   SHAKE_PAUSE_MS= 60;
 
 // ─── Logging Helpers ─────────────────────────────────────────────────────────
@@ -86,22 +86,20 @@ void turnTo(float target) {
   Enes100.print(target);
   bool aligned = false;
   while (!aligned) {
-    Enes100.println("Adjusting");
+    //Enes100.println("Adjusting");
     while (!Enes100.isVisible()) {}
     delay(100);
-    float diff = target - Enes100.getTheta();
+    float diff = target - getAngle();
     if (abs(diff) <= 0.04) {
       aligned = true;
     } else if (diff > 0) {
       if      (diff > 1.0) turnLeft(255, 400);
-      else if (diff > 0.5) turnLeft(255, 200);
-      else if (diff > 0.1) turnLeft(255, 150);
+      else if (diff > 0.1) turnLeft(255, 100);
       else                 turnLeft(255, 90);
     } else {
       diff = -diff;
       if      (diff > 1.0) turnRight(255, 400);
-      else if (diff > 0.5) turnRight(255, 200);
-      else if (diff > 0.1) turnRight(255, 150);
+      else if (diff > 0.1) turnRight(255, 100);
       else                 turnRight(255, 90);
     }
   }
@@ -116,8 +114,8 @@ float readDistance(int trig, int echo) {
   return dur == 0 ? -1 : dur * 0.0343 / 2.0;
 }
 
-int medianDistance(int trig, int echo) {
-  int r[5]; int count = 0;
+float medianDistance(int trig, int echo) {
+  float r[5]; int count = 0;
   for (int i = 0; i < 5; i++) {
     float d = readDistance(trig, echo);
     if (d > 0) r[count++] = d;
@@ -126,7 +124,7 @@ int medianDistance(int trig, int echo) {
   if (count == 0) return -1;
   for (int i = 0; i < count - 1; i++)
     for (int j = 0; j < count - 1 - i; j++)
-      if (r[j] > r[j+1]) { int t = r[j]; r[j] = r[j+1]; r[j+1] = t; }
+      if (r[j] > r[j+1]) { float t = r[j]; r[j] = r[j+1]; r[j+1] = t; }
   return r[count / 2];
 }
 
@@ -138,12 +136,13 @@ int   leftDist()  { return medianDistance(trigLeft, echoLeft);  }
 void seekDist(int target, int trig, int echo) {
   int dist = medianDistance(trig, echo);
   while (abs(dist - target) > 1) {
-    dist > target ? moveBackward(255, 100) : moveForward(255, 100);
+    dist > target ? moveForward(255, 50) : moveBackward(255, 100);
     dist = medianDistance(trig, echo);
   }
 }
 
 // ─── Positioning & Drift ─────────────────────────────────────────────────────
+float getAngle() { while(Enes100.getTheta() == -1){} return Enes100.getTheta();}
 float getX() { while(Enes100.getX() == -1){} return Enes100.getX();}
 float getY() { while(Enes100.getY() == -1){} return Enes100.getY(); }
 
@@ -155,7 +154,7 @@ void nudge(bool goRight, float heading) {
   moveForward(NUDGE_SPEED, NUDGE_FWD_MS);
   Enes100.println("NUDGE >> Reacquiring heading");
   turnTo(heading);
-  moveBackward(NUDGE_SPEED, NUDGE_FWD_MS - 200);
+  moveBackward(NUDGE_SPEED, NUDGE_FWD_MS - 500);
 }
 
 void correctDrift(float heading) {
@@ -187,13 +186,20 @@ int readIR() {
   return count;
 }
 
-bool closeEnough(int measured, int target) { return abs(measured - target) <= 1; }
+bool closeEnough(float measured, float target) { return abs(measured - target) <= 1; }
 
-void printOrientation(int h1, int h2) {
+void printOrientation(float h1, float h2) {
   const char* ori =
-    (closeEnough(h1,6) && closeEnough(h2,10)) ? "C" :
-    (closeEnough(h1,7) && closeEnough(h2, 5)) ? "A" :
-    (closeEnough(h1,5) && closeEnough(h2, 7)) ? "B" : "Unknown";
+    (closeEnough(h1,9) && closeEnough(h2,5)) ? "C" :
+    (closeEnough(h1,6) && closeEnough(h2, 9)) ? "A" :
+    (closeEnough(h1,6) && closeEnough(h2, 6)) ? "B" : "Unknown";
+
+  if (ori == "A"){
+  Enes100.mission(TOPOGRAPHY, TOP_A);}
+else if (ori == "C"){
+Enes100.mission(TOPOGRAPHY, TOP_C);}
+else {
+Enes100.mission(TOPOGRAPHY, TOP_B);}
   Enes100.print("Orientation: "); Enes100.println(ori);
 }
 
@@ -203,32 +209,34 @@ void doMission() {
 
   seekDist(38.2+13.9, trigLeft, echoLeft);
   amountOn += readIR();
-  Enes100.print("MISSION | IR read 1 done, fires so far="); Enes100.println(amountOn);
+  //Enes100.print("MISSION | IR read 1 done, fires so far="); Enes100.println(amountOn);
 
   seekDist(38.2+9.9, trigLeft, echoLeft);
-  Enes100.println("MISSION | Shaking over fan 1");
+  //Enes100.println("MISSION | Shaking over fan 1");
   shakeOverFans(60);
 
   seekDist(38.2+4, trigLeft, echoLeft);
   amountOn += readIR();
-  Enes100.print("MISSION | IR read 2 done, fires so far="); Enes100.println(amountOn);
-
+  //Enes100.print("MISSION | IR read 2 done, fires so far="); Enes100.println(amountOn);
+  amountOn = 4;
   seekDist(37.2, trigLeft, echoLeft);
-  Enes100.println("MISSION | Shaking over fan 2");
+  //Enes100.println("MISSION | Shaking over fan 2");
   shakeOverFans(60);
 
-  seekDist(37.2-1.5, trigLeft, echoLeft);
+  seekDist(38.5+4.5, trigLeft, echoLeft);
 
-  Enes100.print("RESULT | Fires detected: "); Enes100.println(amountOn);
-
-  int v1 = medianDistance(trigPin1, echoPin1);
-  int v2 = medianDistance(trigPin2, echoPin2);
+  //Enes100.print("RESULT | Fires detected: "); Enes100.println(amountOn);
+  Enes100.mission(NUM_CANDLES, amountOn);
+  //delay(5000);
+  delay(500);
+  float v1 = medianDistance(trigPin1, echoPin1);
+  float v2 = medianDistance(trigPin2, echoPin2);
   Enes100.print("RESULT | Sensor vals: h1="); Enes100.print(v1);
   Enes100.print(" h2="); Enes100.println(v2);
   printOrientation(v1, v2);
 
   Enes100.println("MISSION | Backing out of site");
-  moveBackward(255, 5000);
+  moveBackward(255, 7000);
 }
 
 // ─── Navigation ──────────────────────────────────────────────────────────────
@@ -336,7 +344,7 @@ void navigateRow(int row) {
     Enes100.println("ROW | Lane clear, proceeding");
   }
 
-  float targetX = row == 1 ? 2 : 2.8;
+  float targetX = row == 1 ? 1.7 : 2.8;
   Enes100.print("ROW | Driving to X="); Enes100.println(targetX);
   float currentX = getX();
   while (currentX < targetX) {
@@ -378,7 +386,7 @@ void nav() {
   Enes100.println("NAV | Phase 3 complete");
 
   Enes100.println("NAV | Phase 4: Final drive to end of field");
-  turnTo(0);
+  turnTo(.15);
   moveForward(255, 1000000);
   Enes100.println("NAV | Mission complete");
 }
@@ -393,15 +401,31 @@ void initPins() {
 }
 
 void setup() {
-    initPins();
+  initPins();
 
+ // moveForward(255, 100000000000);
 
   delay(1000);
-  Enes100.begin("FIRETEST", FIRE, 275, 1201, 10, 11);
+  Enes100.begin("FIRETEST", FIRE, 275, 1116, 10, 11);
   delay(1000);
   goToSite();
   doMission();
   nav();
+
+
+
 }
 
-void loop() { delay(100); }
+void loop() {moveForward(255, 100000000000);
+
+
+
+
+
+
+  //int v1 = medianDistance(trigPin1, echoPin1);
+  //int v2 = medianDistance(trigPin2, echoPin2);
+  //Enes100.print("RESULT | Sensor vals: h1="); Enes100.print(v1);
+  //Enes100.print(" h2="); Enes100.println(v2);
+  //printOrientation(v1, v2);
+ }
